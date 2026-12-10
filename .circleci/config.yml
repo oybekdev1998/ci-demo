@@ -1,0 +1,19 @@
+version: 2.1
+
+jobs:
+  build-and-test:
+    docker:
+      - image: cimg/node:20.11
+    steps:
+      - checkout
+      - run:
+          name: Testlar
+          command: npm test
+      - run:
+          name: Build
+          command: npm run build
+
+workflows:
+  main:
+    jobs:
+      - build-and-test
