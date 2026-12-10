@@ -1,0 +1,8 @@
+stages:
+  - test
+
+unit-tests:
+  stage: test
+  image: node:20
+  script:
+    - npm test

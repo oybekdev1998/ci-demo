@@ -13,7 +13,21 @@ jobs:
           name: Build
           command: npm run build
 
+  deploy:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - run:
+          name: Render'ga deploy
+          command: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+
 workflows:
   main:
     jobs:
       - build-and-test
+      - deploy:
+          requires:
+            - build-and-test
+          filters:
+            branches:
+              only: main
