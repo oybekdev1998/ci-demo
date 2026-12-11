@@ -5,7 +5,7 @@
     "test": "node --test",
     "build": "node build.js",
     "start": "node server.js",
-    "lint": "eslint."
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
