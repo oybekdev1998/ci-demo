@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получение кода
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Установка Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Тесты и сборка
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Архив артефакта
+        run: tar -czf ci-demo-${GITHUB_REF_NAME}.tar.gz dist src server.js package.json
+
+      - name: Генерация changelog
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
+          echo "## Изменения" > CHANGELOG.md
+          git log $RANGE --pretty=format:'- %s (%h)' >> CHANGELOG.md
+          cat CHANGELOG.md
+
+      - name: Создание релиза
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ci-demo-${GITHUB_REF_NAME}.tar.gz \
+            --title "Релиз $GITHUB_REF_NAME" \
+            --notes-file CHANGELOG.md
