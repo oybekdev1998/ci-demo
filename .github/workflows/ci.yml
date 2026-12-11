@@ -8,18 +8,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Kodni olish
+      - name: Получение кода
         uses: actions/checkout@v4
 
-      - name: Node.js o'rnatish
+      - name: Установка Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Testlar
+      - name: Тесты
         run: npm test
 
-      - name: Build
+      - name: Сборка
         run: npm run build
 
   notify:
@@ -27,7 +27,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Slack'ga xabar yuborish
+      - name: Отправка уведомления в Slack
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           STATUS: ${{ needs.build.result }}
@@ -35,7 +35,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ "$STATUS" = "success" ]; then ICON="✅ Muvaffaqiyatli"; else ICON="❌ Xato"; fi
+          if [ "$STATUS" = "success" ]; then ICON="✅ Успешно"; else ICON="❌ Ошибка"; fi
           curl -fsS -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"$ICON: $REPO pipeline ($ACTOR). Batafsil: $RUN_URL\"}" \
+            --data "{\"text\":\"$ICON: пайплайн $REPO ($ACTOR). Подробнее: $RUN_URL\"}" \
             "$SLACK_WEBHOOK_URL"
