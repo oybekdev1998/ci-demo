@@ -1,0 +1,55 @@
+name: Deploy with DB migrations
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  migrate-and-deploy:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: appdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Получение кода
+        uses: actions/checkout@v4
+
+      - name: Применение миграций (Flyway)
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/db/migrations:/flyway/sql" \
+            flyway/flyway \
+            -url=jdbc:postgresql://localhost:5432/appdb -user=app -password=secret \
+            migrate
+
+      - name: Статус миграций
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/db/migrations:/flyway/sql" \
+            flyway/flyway \
+            -url=jdbc:postgresql://localhost:5432/appdb -user=app -password=secret \
+            info
+
+      - name: Проверка базы данных
+        env:
+          PGPASSWORD: secret
+        run: |
+          psql -h localhost -U app -d appdb -c '\dt'
+          psql -h localhost -U app -d appdb -c 'SELECT * FROM users;'
+
+      - name: Деплой приложения
+        run: echo "Миграции применены — приложение можно развертывать"
