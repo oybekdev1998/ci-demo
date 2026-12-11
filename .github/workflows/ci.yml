@@ -21,3 +21,21 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  notify:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Slack'ga xabar yuborish
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          STATUS: ${{ needs.build.result }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$STATUS" = "success" ]; then ICON="✅ Muvaffaqiyatli"; else ICON="❌ Xato"; fi
+          curl -fsS -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"$ICON: $REPO pipeline ($ACTOR). Batafsil: $RUN_URL\"}" \
+            "$SLACK_WEBHOOK_URL"
